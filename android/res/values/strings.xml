@@ -1,0 +1,7 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <string name="app_name">학급 스마트게시판</string>
+    <string name="wallpaper_label">학급 스마트게시판 (라이브 배경화면)</string>
+    <string name="wallpaper_description">시간표, 급식, 조회·종례 공지, D-Day를 교실 전자칠판 바탕화면에 실시간 표시합니다.</string>
+    <string name="dream_label">학급 스마트게시판 (대기 화면보호기)</string>
+</resources>
