@@ -1,0 +1,186 @@
+{
+  "boardCode": "2-4",
+  "publishedAt": "2026-12-02T12:55:06.976Z",
+  "schoolName": "언남고등학교",
+  "todayIso": "2026-12-02",
+  "todayDateLabel": "2026년 12월 2일 (수)",
+  "dayOfWeek": 3,
+  "config": {
+    "boardCode": "2-4",
+    "headerTitle": "2학년 4반 스마트 알림판",
+    "subTitle": "오늘의 시간표 · 급식 · 학급 전달사항을 확인하세요",
+    "customBannerText": "오늘 6교시 종료 후 모둠 발표 자료 파일 제출 마감입니다!",
+    "focusPreset": "none",
+    "dDayTitle": "2학기 기말고사",
+    "dDayDate": "2026-12-09",
+    "qrLabel": "학생 플래너 제출 포털",
+    "qrUrl": "http://127.0.0.1:8080/student.html",
+    "theme": "chalkboard_dark",
+    "fontScale": "large",
+    "autoSync": true,
+    "hideStudentNames": true,
+    "githubOwner": "BDKim71",
+    "githubRepo": "smartboard",
+    "githubBranch": "main",
+    "maskNamesOnPublicPush": true,
+    "widgets": [
+      {
+        "key": "clock_period",
+        "enabled": true,
+        "order": 0
+      },
+      {
+        "key": "timetable_today",
+        "enabled": true,
+        "order": 1
+      },
+      {
+        "key": "notices",
+        "enabled": true,
+        "order": 2
+      },
+      {
+        "key": "meal_today",
+        "enabled": true,
+        "order": 3
+      },
+      {
+        "key": "schedule_dday",
+        "enabled": true,
+        "order": 4
+      },
+      {
+        "key": "checklist_summary",
+        "enabled": true,
+        "order": 5
+      },
+      {
+        "key": "qr_info",
+        "enabled": true,
+        "order": 6
+      }
+    ],
+    "lastPublishedAt": "2026-12-02T12:55:06.976Z"
+  },
+  "todaySlots": [
+    {
+      "period": 1,
+      "subject": "화법과 언어",
+      "isChanged": true,
+      "originalSubject": "영어Ⅱ"
+    },
+    {
+      "period": 2,
+      "subject": "미술 감상과 비평",
+      "isChanged": true,
+      "originalSubject": "대수"
+    },
+    {
+      "period": 3,
+      "subject": "미적분Ⅰ",
+      "isChanged": true,
+      "originalSubject": "문학"
+    },
+    {
+      "period": 4,
+      "subject": "화법과 언어",
+      "isChanged": true,
+      "originalSubject": "생명과학Ⅰ"
+    },
+    {
+      "period": 5,
+      "subject": "진로활동",
+      "isChanged": true,
+      "originalSubject": "미술"
+    }
+  ],
+  "allWeekSlots": [
+    {
+      "dayOfWeek": 3,
+      "period": 1,
+      "subject": "화법과 언어",
+      "classLabel": "2-4",
+      "isChanged": true,
+      "originalSubject": "영어Ⅱ"
+    },
+    {
+      "dayOfWeek": 3,
+      "period": 2,
+      "subject": "미술 감상과 비평",
+      "classLabel": "2-4",
+      "isChanged": true,
+      "originalSubject": "대수"
+    },
+    {
+      "dayOfWeek": 3,
+      "period": 3,
+      "subject": "미적분Ⅰ",
+      "classLabel": "2-4",
+      "isChanged": true,
+      "originalSubject": "문학"
+    },
+    {
+      "dayOfWeek": 3,
+      "period": 4,
+      "subject": "화법과 언어",
+      "classLabel": "2-4",
+      "isChanged": true,
+      "originalSubject": "생명과학Ⅰ"
+    },
+    {
+      "dayOfWeek": 3,
+      "period": 5,
+      "subject": "진로활동",
+      "classLabel": "2-4",
+      "isChanged": true,
+      "originalSubject": "미술"
+    }
+  ],
+  "todayMeal": {
+    "date": "2026-12-02",
+    "mealType": "중식",
+    "menuItems": [
+      "새우볶음밥",
+      "가쓰오장국",
+      "닭꼬치",
+      "깍두기s",
+      "양배추샐러드&케마",
+      "요거딸기모찌"
+    ],
+    "kcalInfo": "861.9 Kcal"
+  },
+  "notices": [],
+  "upcomingEvents": [
+    {
+      "id": "2026-12-05-0",
+      "title": "토요휴업일",
+      "date": "2026-12-05",
+      "dDayLabel": "D-3"
+    },
+    {
+      "id": "2026-12-10-1",
+      "title": "재량휴업일",
+      "date": "2026-12-10",
+      "dDayLabel": "D-8"
+    },
+    {
+      "id": "2026-12-12-2",
+      "title": "토요휴업일",
+      "date": "2026-12-12",
+      "dDayLabel": "D-10"
+    },
+    {
+      "id": "2026-12-19-3",
+      "title": "토요휴업일",
+      "date": "2026-12-19",
+      "dDayLabel": "D-17"
+    },
+    {
+      "id": "2026-12-25-4",
+      "title": "성탄절",
+      "date": "2026-12-25",
+      "dDayLabel": "D-23"
+    }
+  ],
+  "checklists": []
+}
