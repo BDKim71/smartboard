@@ -1,0 +1,238 @@
+<!doctype html>
+<html lang="ko">
+<head>
+  <meta charset="utf-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>학급 스마트게시판 · 전자칠판 대기화면</title>
+  <style>
+    * { box-sizing: border-box; }
+    html, body { margin: 0; padding: 0; min-height: 100%; font-family: -apple-system, BlinkMacSystemFont, "Apple SD Gothic Neo", "Pretendard", "Noto Sans KR", sans-serif; }
+    .board-root { min-height: 100vh; width: 100%; padding: 28px 36px; display: flex; flex-direction: column; gap: 18px; }
+    .board-header { display: flex; justify-content: space-between; align-items: center; gap: 16px; flex-wrap: wrap; padding-bottom: 14px; border-bottom: 1px solid var(--bd); }
+    .pill { display: inline-flex; align-items: center; gap: 6px; padding: 4px 11px; border-radius: 999px; font-weight: 800; font-size: 0.85em; }
+    .board-title { margin: 8px 0 3px; font-weight: 900; letter-spacing: -0.025em; line-height: 1.2; }
+    .dday-box { padding: 12px 20px; border-radius: 16px; background: var(--card); border: 1.5px solid var(--accent); text-align: right; }
+    .banner { padding: 14px 20px; border-radius: 14px; font-weight: 800; font-size: 1.12em; display: flex; align-items: center; gap: 10px; }
+    .widgets { display: grid; grid-template-columns: repeat(auto-fit, minmax(360px, 1fr)); gap: 18px; flex: 1; align-content: start; }
+    .card { background: var(--card); border: 1px solid var(--bd); border-radius: 18px; padding: 20px 22px; display: flex; flex-direction: column; gap: 10px; }
+    .card-title { font-weight: 800; color: var(--accent); display: flex; align-items: center; justify-content: space-between; gap: 8px; }
+    .slots-grid { display: grid; grid-template-columns: repeat(auto-fit, minmax(88px, 1fr)); gap: 8px; }
+    .slot-item { padding: 10px 8px; border-radius: 12px; text-align: center; border: 1px solid var(--bd); }
+    .slot-item.now { border: 2px solid var(--accent); background: rgba(59,130,246,0.18); }
+    .slot-item.changed { border: 1.5px solid #f59e0b; background: rgba(245,158,11,0.18); }
+    .notice-row { display: flex; align-items: flex-start; gap: 10px; padding: 9px 12px; border-radius: 12px; border: 1px solid var(--bd); }
+    .notice-badge { color: #fff; border-radius: 999px; padding: 2px 9px; font-size: 0.8em; font-weight: 700; white-space: nowrap; }
+    .chip-wrap { display: flex; flex-wrap: wrap; gap: 8px; }
+    .chip { padding: 6px 12px; border-radius: 10px; border: 1px solid var(--bd); font-weight: 700; }
+    .row-between { display: flex; justify-content: space-between; align-items: center; padding: 8px 11px; border-radius: 10px; border: 1px solid var(--bd); gap: 8px; }
+    .dock { position: fixed; right: 18px; bottom: 16px; display: flex; align-items: center; gap: 8px; padding: 6px 12px; border-radius: 999px; background: rgba(15,23,42,0.74); color: #e2e8f0; font-size: 12px; border: 1px solid rgba(255,255,255,0.16); }
+    .dock button { border: none; border-radius: 8px; padding: 5px 10px; background: rgba(255,255,255,0.14); color: #fff; font-weight: 700; cursor: pointer; font-size: 12px; }
+    .dock button:hover { background: rgba(255,255,255,0.25); }
+    @media (max-width: 720px) { .board-root { padding: 16px; } .widgets { grid-template-columns: 1fr; } }
+  </style>
+</head>
+<body>
+  <div id="app"></div>
+  <div class="dock">
+    <span id="syncStatus">대기화면 로딩 중...</span>
+    <button type="button" id="refreshBtn">새로고침</button>
+    <button type="button" id="fsBtn">전체화면</button>
+  </div>
+
+  <script>
+    (function () {
+      var THEMES = {
+        chalkboard_dark: { bg: "linear-gradient(135deg, #0f172a 0%, #132a24 100%)", card: "rgba(255,255,255,0.07)", text: "#f8fafc", sub: "#cbd5e1", accent: "#34d399", bd: "rgba(255,255,255,0.14)" },
+        navy_glass: { bg: "linear-gradient(135deg, #0b132b 0%, #1c2541 100%)", card: "rgba(255,255,255,0.08)", text: "#ffffff", sub: "#cbd5e1", accent: "#60a5fa", bd: "rgba(148,163,184,0.2)" },
+        daylight_white: { bg: "linear-gradient(135deg, #f8fafc 0%, #eef2ff 100%)", card: "#ffffff", text: "#0f172a", sub: "#475569", accent: "#2563eb", bd: "#cbd5e1" },
+        warm_cream: { bg: "linear-gradient(135deg, #fffbeb 0%, #fef3c7 100%)", card: "rgba(255,255,255,0.92)", text: "#1e293b", sub: "#64748b", accent: "#d97706", bd: "#fde68a" }
+      };
+      var FOCUS = {
+        none: { label: "", text: "", color: "#3b82f6" },
+        self_study: { label: "🤫 자기주도 자습 중", text: "지금은 조용히 집중하는 자율학습 시간입니다. 질문은 손들고 조용히 요청해 주세요.", color: "#10b981" },
+        group_work: { label: "🤝 모둠 협력 활동", text: "모둠원들과 서로 존중하며 토의하고, 배정된 역할을 시간 안에 완수해 봅시다.", color: "#6366f1" },
+        exam_mode: { label: "✍️ 평가 · 퀴즈 진행 중", text: "책상 위에는 필기구만 남기고 전자기기는 가방 속에 넣어 주세요.", color: "#ef4444" },
+        break_time: { label: "☕ 쉬는 시간 · 다음 수업 준비", text: "물 마시기 · 화장실 다녀오기 후 다음 시간 교과서와 노트를 미리 펼쳐 두세요.", color: "#f59e0b" },
+        cleaning_closing: { label: "🧹 1인 1역 · 종례 준비", text: "자기 자리 주변 정돈 및 1인 1역 활동을 마치고 자리에 착석해 주세요.", color: "#0ea5e9" }
+      };
+      var PERIOD_TIMES = [
+        [1, 8*60+40, 9*60+30], [2, 9*60+40, 10*60+30], [3, 10*60+40, 11*60+30],
+        [4, 11*60+40, 12*60+30], [5, 13*60+30, 14*60+20], [6, 14*60+30, 15*60+20],
+        [7, 15*60+30, 16*60+20]
+      ];
+      var params = new URLSearchParams(location.search);
+      var rawCode = (params.get("code") || "2-4").trim().replace(/[^0-9A-Za-z가-힣_-]/g, "-") || "2-4";
+      var branchParam = (params.get("branch") || "main").trim() || "main";
+      var currentPayload = null;
+
+      function esc(v) {
+        return String(v == null ? "" : v).replace(/&/g, "&amp;").replace(/</g, "&lt;").replace(/>/g, "&gt;").replace(/"/g, "&quot;").replace(/'/g, "&#39;");
+      }
+      function pad2(n) { return String(n).padStart(2, "0"); }
+      function dday(targetIso, baseIso) {
+        if (!/^\d{4}-\d{2}-\d{2}$/.test(targetIso || "") || !/^\d{4}-\d{2}-\d{2}$/.test(baseIso || "")) return "";
+        var t = targetIso.split("-").map(Number), b = baseIso.split("-").map(Number);
+        var diff = Math.round((Date.UTC(t[0], t[1]-1, t[2]) - Date.UTC(b[0], b[1]-1, b[2])) / 86400000);
+        return diff === 0 ? "D-Day" : (diff > 0 ? "D-" + diff : "D+" + Math.abs(diff));
+      }
+      function getPeriod(now, todaySlots) {
+        var mins = now.getHours() * 60 + now.getMinutes();
+        var map = {};
+        (todaySlots || []).forEach(function (s) { map[s.period] = s; });
+        for (var i = 0; i < PERIOD_TIMES.length; i++) {
+          var p = PERIOD_TIMES[i];
+          if (mins >= p[1] && mins < p[2]) return { period: p[0], slot: map[p[0]], left: p[2] - mins, next: null };
+          if (mins < p[1]) return { period: null, slot: null, left: 0, next: map[p[0]] || { period: p[0], subject: "수업 예정" } };
+        }
+        return { period: null, slot: null, left: 0, next: null };
+      }
+      function render() {
+        var root = document.getElementById("app");
+        var now = new Date();
+        if (!currentPayload) {
+          var defTheme = THEMES.navy_glass;
+          root.innerHTML = '<div class="board-root" style="background:' + defTheme.bg + ';color:' + defTheme.text + ';--card:' + defTheme.card + ';--bd:' + defTheme.bd + ';--accent:' + defTheme.accent + ';justify-content:center;align-items:center;text-align:center;">' +
+            '<h1 style="margin:0;">🏫 학급 스마트게시판 대기 중 (채널 #' + esc(rawCode) + ')</h1>' +
+            '<p style="color:' + defTheme.sub + ';">교무수첩 앱에서 [전자칠판으로 지금 전송]을 누르면 약 30~60초 후 자동으로 화면이 나타납니다.</p>' +
+            '</div>';
+          return;
+        }
+        var p = currentPayload;
+        var cfg = p.config || {};
+        var th = THEMES[cfg.theme] || THEMES.navy_glass;
+        var scale = cfg.fontScale === "xlarge" ? 1.24 : (cfg.fontScale === "large" ? 1.12 : 1);
+        var basePx = Math.round(15 * scale);
+        var titlePx = Math.round(30 * scale);
+        var clockPx = Math.round(38 * scale);
+        var todayIso = now.getFullYear() + "-" + pad2(now.getMonth()+1) + "-" + pad2(now.getDate());
+        var wd = ["일","월","화","수","목","금","토"][now.getDay()];
+        var dateLabel = now.getFullYear() + "년 " + (now.getMonth()+1) + "월 " + now.getDate() + "일 (" + wd + ")";
+        var wk = (now.getDay() >= 1 && now.getDay() <= 5) ? now.getDay() : 1;
+        var todaySlots = (p.allWeekSlots && p.allWeekSlots.length)
+          ? p.allWeekSlots.filter(function (s) { return s.dayOfWeek === wk; }).sort(function (a,b) { return a.period - b.period; })
+          : (p.todaySlots || []);
+        var pi = getPeriod(now, todaySlots);
+        var fMeta = FOCUS[cfg.focusPreset || "none"] || FOCUS.none;
+        var bannerText = (cfg.focusPreset && cfg.focusPreset !== "none") ? fMeta.text : (cfg.customBannerText || "");
+        var bannerColor = (cfg.focusPreset && cfg.focusPreset !== "none") ? fMeta.color : th.accent;
+        var mainDDay = cfg.dDayDate ? dday(cfg.dDayDate, todayIso) : "";
+        var widgets = (cfg.widgets || []).filter(function (w) { return w.enabled; }).sort(function (a,b) { return a.order - b.order; });
+
+        var wHtml = widgets.map(function (w) {
+          if (w.key === "clock_period") {
+            var pBanner = pi.period
+              ? "현재 " + pi.period + "교시: <strong style='color:" + th.accent + ";'>" + esc((pi.slot && pi.slot.subject) || "자율/공강") + "</strong> <span style='color:" + th.sub + ";'>(종료까지 " + pi.left + "분)</span>"
+              : (pi.next ? "다음 수업: <strong>" + pi.next.period + "교시 " + esc(pi.next.subject) + "</strong>" : "오늘 정규 교과 일과가 마무리되었습니다.");
+            return '<section class="card"><div class="card-title"><span>🕒 지금 수업 · 일과 안내</span><span style="font-size:0.85em;color:' + th.sub + ';">' + esc(dateLabel) + '</span></div>' +
+              '<div style="font-size:' + clockPx + 'px;font-weight:900;font-variant-numeric:tabular-nums;">' + pad2(now.getHours()) + ':' + pad2(now.getMinutes()) + '<span style="font-size:0.55em;opacity:0.7;margin-left:4px;">:' + pad2(now.getSeconds()) + '</span></div>' +
+              '<div style="padding:10px 14px;border-radius:12px;background:rgba(59,130,246,0.14);border:1px solid ' + th.bd + ';font-weight:700;">' + pBanner + '</div></section>';
+          }
+          if (w.key === "timetable_today") {
+            var slotsHtml = todaySlots.length === 0 ? '<div style="color:' + th.sub + ';">등록된 오늘 시간표가 없습니다.</div>' :
+              '<div class="slots-grid">' + todaySlots.map(function (s) {
+                var cls = "slot-item" + (pi.period === s.period ? " now" : "") + (s.isChanged ? " changed" : "");
+                return '<div class="' + cls + '"><div style="font-size:0.8em;color:' + th.sub + ';font-weight:700;">' + s.period + '교시' + (s.isChanged ? ' · 변경' : '') + '</div><div style="font-weight:800;margin-top:3px;">' + esc(s.subject) + '</div>' + (s.room ? '<div style="font-size:0.78em;color:' + th.sub + ';">' + esc(s.room) + '</div>' : '') + '</div>';
+              }).join("") + '</div>';
+            return '<section class="card"><div class="card-title"><span>📅 오늘의 시간표</span></div>' + slotsHtml + '</section>';
+          }
+          if (w.key === "notices") {
+            var kinds = { morning: ["아침 조회", "#3b82f6"], closing: ["종례 전달", "#8b5cf6"], notice: ["학급 공지", "#10b981"] };
+            var nHtml = !(p.notices && p.notices.length) ? '<div style="color:' + th.sub + ';">오늘 등록된 전달사항이 없습니다.</div>' :
+              p.notices.slice(0, 5).map(function (n) {
+                var k = kinds[n.kind] || kinds.notice;
+                return '<div class="notice-row"><span class="notice-badge" style="background:' + k[1] + ';">' + k[0] + '</span><span style="font-weight:600;">' + esc(n.content) + '</span></div>';
+              }).join("");
+            return '<section class="card"><div class="card-title"><span>🔔 조회 · 종례 · 학급 알림사항</span></div>' + nHtml + '</section>';
+          }
+          if (w.key === "meal_today") {
+            var m = p.todayMeal;
+            var mHtml = !(m && m.menuItems && m.menuItems.length) ? '<div style="color:' + th.sub + ';">오늘 급식 정보가 없습니다.</div>' :
+              '<div class="chip-wrap">' + m.menuItems.map(function (it) { return '<span class="chip">' + esc(it) + '</span>'; }).join("") + '</div>';
+            return '<section class="card"><div class="card-title"><span>🍱 오늘의 급식 (' + esc((m && m.mealType) || "중식") + ')</span><span style="font-size:0.85em;color:' + th.sub + ';">' + esc((m && m.kcalInfo) || "") + '</span></div>' + mHtml + '</section>';
+          }
+          if (w.key === "schedule_dday") {
+            var eHtml = !(p.upcomingEvents && p.upcomingEvents.length) ? '<div style="color:' + th.sub + ';">예정된 학사일정이 없습니다.</div>' :
+              p.upcomingEvents.slice(0, 4).map(function (ev) {
+                var dd = dday(ev.date, todayIso) || ev.dDayLabel || "";
+                return '<div class="row-between"><div><div style="font-weight:700;">' + esc(ev.title) + '</div><div style="font-size:0.8em;color:' + th.sub + ';">' + esc(ev.date) + '</div></div>' +
+                  (dd ? '<span class="pill" style="background:rgba(59,130,246,0.2);color:' + th.accent + ';">' + esc(dd) + '</span>' : '') + '</div>';
+              }).join("");
+            return '<section class="card"><div class="card-title"><span>✨ 주요 학사일정 · D-Day</span></div>' + eHtml + '</section>';
+          }
+          if (w.key === "checklist_summary") {
+            var cHtml = !(p.checklists && p.checklists.length) ? '<div style="color:' + th.sub + ';">진행 중인 수합 항목이 없습니다.</div>' :
+              p.checklists.map(function (c) {
+                var pct = c.totalCount > 0 ? Math.round((c.submittedCount / c.totalCount) * 100) : 0;
+                var rem = Math.max(0, c.totalCount - c.submittedCount);
+                return '<div style="padding:8px 12px;border-radius:12px;border:1px solid ' + th.bd + ';"><div style="display:flex;justify-content:space-between;font-weight:700;"><span>' + esc(c.title) + '</span><span style="color:' + (rem === 0 ? "#10b981" : th.accent) + ';">' + c.submittedCount + '/' + c.totalCount + '명 (' + pct + '%)</span></div><div style="font-size:0.82em;color:' + th.sub + ';margin-top:3px;">마감 ' + esc(c.dueDate) + ' · ' + (rem === 0 ? "전원 제출 완료!" : ("미제출 " + rem + "명")) + '</div></div>';
+              }).join("");
+            return '<section class="card"><div class="card-title"><span>✅ 제출물 · 동의서 수합 현황</span></div>' + cHtml + '</section>';
+          }
+          if (w.key === "qr_info") {
+            return '<section class="card"><div class="card-title"><span>🔗 ' + esc(cfg.qrLabel || "학생 안내 링크") + '</span></div><div style="font-weight:700;word-break:break-all;">' + esc(cfg.qrUrl || "") + '</div></section>';
+          }
+          return "";
+        }).join("");
+
+        root.innerHTML =
+          '<div class="board-root" style="background:' + th.bg + ';color:' + th.text + ';font-size:' + basePx + 'px;--card:' + th.card + ';--bd:' + th.bd + ';--accent:' + th.accent + ';">' +
+            '<header class="board-header"><div><div>' +
+              '<span class="pill" style="background:' + th.card + ';border:1px solid ' + th.bd + ';color:' + th.accent + ';">🏫 ' + esc(p.schoolName) + '</span> ' +
+              (fMeta.label ? '<span class="pill" style="background:' + fMeta.color + ';color:#fff;">' + esc(fMeta.label) + '</span>' : '') +
+              '</div><h1 class="board-title" style="font-size:' + titlePx + 'px;">' + esc(cfg.headerTitle) + '</h1>' +
+              (cfg.subTitle ? '<div style="color:' + th.sub + ';">' + esc(cfg.subTitle) + '</div>' : '') +
+              '</div>' +
+              (cfg.dDayTitle && mainDDay ? '<div class="dday-box"><div style="font-size:0.85em;color:' + th.sub + ';font-weight:700;">' + esc(cfg.dDayTitle) + '</div><div style="font-size:' + Math.round(titlePx * 0.92) + 'px;font-weight:900;color:' + th.accent + ';">' + esc(mainDDay) + '</div></div>' : '') +
+            '</header>' +
+            (bannerText ? '<div class="banner" style="background:' + bannerColor + '26;border:1.5px solid ' + bannerColor + ';"><span>📢</span><span>' + esc(bannerText) + '</span></div>' : '') +
+            '<main class="widgets">' + wHtml + '</main>' +
+          '</div>';
+      }
+
+      async function fetchJsonNoThrow(url) {
+        try {
+          var res = await fetch(url, { cache: "no-store" });
+          if (!res.ok) return null;
+          var data = await res.json();
+          return data && data.config ? data : null;
+        } catch (_e) { return null; }
+      }
+
+      async function syncNow() {
+        var candidates = ["./boards/" + encodeURIComponent(rawCode) + ".json?t=" + Date.now()];
+        if (location.hostname.endsWith(".github.io")) {
+          var ghOwner = location.hostname.split(".")[0];
+          var segs = location.pathname.split("/").filter(Boolean);
+          var ghRepo = segs[0] || "";
+          if (ghOwner && ghRepo) {
+            candidates.push("https://raw.githubusercontent.com/" + encodeURIComponent(ghOwner) + "/" + encodeURIComponent(ghRepo) + "/" + encodeURIComponent(branchParam) + "/boards/" + encodeURIComponent(rawCode) + ".json?t=" + Date.now());
+          }
+        }
+        var results = await Promise.all(candidates.map(fetchJsonNoThrow));
+        var best = null;
+        results.forEach(function (item) {
+          if (item && (!best || String(item.publishedAt || "") > String(best.publishedAt || ""))) best = item;
+        });
+        if (best) {
+          currentPayload = best;
+          render();
+          document.getElementById("syncStatus").textContent = "채널 #" + rawCode + " · 동기화됨 (" + pad2(new Date().getHours()) + ":" + pad2(new Date().getMinutes()) + ")";
+        } else {
+          render();
+          document.getElementById("syncStatus").textContent = "채널 #" + rawCode + " · 데이터 대기 중";
+        }
+      }
+
+      document.getElementById("refreshBtn").addEventListener("click", syncNow);
+      document.getElementById("fsBtn").addEventListener("click", function () {
+        if (!document.fullscreenElement) document.documentElement.requestFullscreen && document.documentElement.requestFullscreen();
+        else document.exitFullscreen && document.exitFullscreen();
+      });
+
+      syncNow();
+      setInterval(render, 1000);
+      setInterval(syncNow, 20000);
+    })();
+  </script>
+</body>
+</html>
