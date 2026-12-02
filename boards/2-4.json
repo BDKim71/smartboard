@@ -1,10 +1,10 @@
 {
   "boardCode": "2-4",
-  "publishedAt": "2026-12-02T12:55:17.436Z",
+  "publishedAt": "2026-12-02T23:15:05.692Z",
   "schoolName": "언남고등학교",
-  "todayIso": "2026-12-02",
-  "todayDateLabel": "2026년 12월 2일 (수)",
-  "dayOfWeek": 3,
+  "todayIso": "2026-12-03",
+  "todayDateLabel": "2026년 12월 3일 (목)",
+  "dayOfWeek": 4,
   "config": {
     "boardCode": "2-4",
     "headerTitle": "2학년 4반 스마트 알림판",
@@ -60,40 +60,10 @@
         "order": 6
       }
     ],
-    "lastPublishedAt": "2026-12-02T12:55:17.436Z"
+    "customWidgets": [],
+    "lastPublishedAt": "2026-12-02T23:15:05.692Z"
   },
-  "todaySlots": [
-    {
-      "period": 1,
-      "subject": "화법과 언어",
-      "isChanged": true,
-      "originalSubject": "영어Ⅱ"
-    },
-    {
-      "period": 2,
-      "subject": "미술 감상과 비평",
-      "isChanged": true,
-      "originalSubject": "대수"
-    },
-    {
-      "period": 3,
-      "subject": "미적분Ⅰ",
-      "isChanged": true,
-      "originalSubject": "문학"
-    },
-    {
-      "period": 4,
-      "subject": "화법과 언어",
-      "isChanged": true,
-      "originalSubject": "생명과학Ⅰ"
-    },
-    {
-      "period": 5,
-      "subject": "진로활동",
-      "isChanged": true,
-      "originalSubject": "미술"
-    }
-  ],
+  "todaySlots": [],
   "allWeekSlots": [
     {
       "dayOfWeek": 3,
@@ -155,31 +125,31 @@
       "id": "2026-12-05-0",
       "title": "토요휴업일",
       "date": "2026-12-05",
-      "dDayLabel": "D-3"
+      "dDayLabel": "D-2"
     },
     {
       "id": "2026-12-10-1",
       "title": "재량휴업일",
       "date": "2026-12-10",
-      "dDayLabel": "D-8"
+      "dDayLabel": "D-7"
     },
     {
       "id": "2026-12-12-2",
       "title": "토요휴업일",
       "date": "2026-12-12",
-      "dDayLabel": "D-10"
+      "dDayLabel": "D-9"
     },
     {
       "id": "2026-12-19-3",
       "title": "토요휴업일",
       "date": "2026-12-19",
-      "dDayLabel": "D-17"
+      "dDayLabel": "D-16"
     },
     {
       "id": "2026-12-25-4",
       "title": "성탄절",
       "date": "2026-12-25",
-      "dDayLabel": "D-23"
+      "dDayLabel": "D-22"
     }
   ],
   "checklists": []
