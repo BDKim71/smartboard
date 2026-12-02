@@ -3,6 +3,10 @@
 <head>
   <meta charset="utf-8" />
   <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <meta name="mobile-web-app-capable" content="yes" />
+  <meta name="theme-color" content="#0b132b" />
+  <link rel="manifest" href="./manifest.json" />
+  <link rel="icon" href="./icon.svg" type="image/svg+xml" />
   <title>학급 스마트게시판 · 전자칠판 대기화면</title>
   <style>
     * { box-sizing: border-box; }
@@ -174,6 +178,39 @@
           return "";
         }).join("");
 
+        var customWidgets = (cfg.customWidgets || []).filter(function (cw) { return cw && cw.enabled; }).sort(function (a,b) { return (a.order || 0) - (b.order || 0); });
+        var cwHtml = customWidgets.map(function (cw) {
+          var spanStyle = cw.span === 2 ? ' style="grid-column:1 / -1;"' : '';
+          if (cw.kind === "vocab_daily") {
+            var entries = (cw.entries || []).filter(function (e) { return e && ((e.term || "").trim() || (e.meaning || "").trim()); });
+            var idx = 0;
+            if (entries.length > 1 && cw.rotateDaily !== false) {
+              var dp = todayIso.split("-").map(Number);
+              var daySeed = Math.floor(Date.UTC(dp[0], dp[1]-1, dp[2]) / 86400000);
+              idx = ((daySeed % entries.length) + entries.length) % entries.length;
+            }
+            var cur = entries[idx];
+            var badge = entries.length > 1 ? '<span style="font-size:0.78em;color:' + th.sub + ';padding:2px 8px;border-radius:999px;border:1px solid ' + th.bd + ';">' + (cw.rotateDaily === false ? '고정' : '매일 순환') + ' ' + (idx + 1) + '/' + entries.length + '</span>' : '';
+            var body = !cur ? '<div style="color:' + th.sub + ';">등록된 단어/개념 항목이 없습니다.</div>' :
+              '<div style="font-size:' + Math.round(basePx * 1.65) + 'px;font-weight:900;line-height:1.2;">' + esc(cur.term) + '</div>' +
+              (cur.meaning ? '<div style="font-size:' + (basePx + 2) + 'px;font-weight:700;color:' + th.accent + ';">' + esc(cur.meaning) + '</div>' : '') +
+              (cur.example ? '<div style="font-size:0.92em;color:' + th.sub + ';padding:8px 12px;border-radius:10px;border:1px solid ' + th.bd + ';">' + esc(cur.example) + '</div>' : '');
+            return '<section class="card"' + spanStyle + '><div class="card-title"><span>' + esc(cw.icon || "📖") + ' ' + esc(cw.title || "오늘의 단어") + '</span>' + badge + '</div>' + body + '</section>';
+          }
+          if (cw.kind === "list_card") {
+            var items = (cw.items || []).map(function (it) { return String(it || "").trim(); }).filter(Boolean);
+            var lHtml = items.length === 0 ? '<div style="color:' + th.sub + ';">등록된 항목이 없습니다.</div>' :
+              items.map(function (it) {
+                return '<div style="display:flex;gap:8px;padding:8px 11px;border-radius:10px;border:1px solid ' + th.bd + ';font-weight:600;"><span style="color:' + th.accent + ';font-weight:800;">•</span><span>' + esc(it) + '</span></div>';
+              }).join("");
+            return '<section class="card"' + spanStyle + '><div class="card-title"><span>' + esc(cw.icon || "✅") + ' ' + esc(cw.title || "학급 목록") + '</span></div>' + lHtml + '</section>';
+          }
+          return '<section class="card"' + spanStyle + '><div class="card-title"><span>' + esc(cw.icon || "💡") + ' ' + esc(cw.title || "자유 메모") + '</span></div>' +
+            (cw.headline ? '<div style="font-size:' + (basePx + 3) + 'px;font-weight:800;line-height:1.35;">' + esc(cw.headline) + '</div>' : '') +
+            (cw.body ? '<div style="color:' + th.sub + ';line-height:1.5;white-space:pre-wrap;">' + esc(cw.body) + '</div>' : '') +
+            '</section>';
+        }).join("");
+
         root.innerHTML =
           '<div class="board-root" style="background:' + th.bg + ';color:' + th.text + ';font-size:' + basePx + 'px;--card:' + th.card + ';--bd:' + th.bd + ';--accent:' + th.accent + ';">' +
             '<header class="board-header"><div><div>' +
@@ -185,7 +222,7 @@
               (cfg.dDayTitle && mainDDay ? '<div class="dday-box"><div style="font-size:0.85em;color:' + th.sub + ';font-weight:700;">' + esc(cfg.dDayTitle) + '</div><div style="font-size:' + Math.round(titlePx * 0.92) + 'px;font-weight:900;color:' + th.accent + ';">' + esc(mainDDay) + '</div></div>' : '') +
             '</header>' +
             (bannerText ? '<div class="banner" style="background:' + bannerColor + '26;border:1.5px solid ' + bannerColor + ';"><span>📢</span><span>' + esc(bannerText) + '</span></div>' : '') +
-            '<main class="widgets">' + wHtml + '</main>' +
+            '<main class="widgets">' + wHtml + cwHtml + '</main>' +
           '</div>';
       }
 
@@ -228,6 +265,23 @@
         if (!document.fullscreenElement) document.documentElement.requestFullscreen && document.documentElement.requestFullscreen();
         else document.exitFullscreen && document.exitFullscreen();
       });
+
+      var wakeLockSentinel = null;
+      function requestScreenWakeLock() {
+        try {
+          if (navigator.wakeLock && navigator.wakeLock.request) {
+            navigator.wakeLock.request("screen").then(function (sent) {
+              wakeLockSentinel = sent;
+            }).catch(function () {});
+          }
+        } catch (_e) {}
+      }
+      document.addEventListener("visibilitychange", function () {
+        if (document.visibilityState === "visible" && (!wakeLockSentinel || wakeLockSentinel.released)) {
+          requestScreenWakeLock();
+        }
+      });
+      requestScreenWakeLock();
 
       syncNow();
       setInterval(render, 1000);
